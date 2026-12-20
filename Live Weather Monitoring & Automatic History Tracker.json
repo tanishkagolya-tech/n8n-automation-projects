@@ -1,0 +1,231 @@
+{
+  "name": "Live Weather Monitoring & Automatic History Tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -416,
+        -48
+      ],
+      "id": "130110b1-f962-4fd2-9063-2b078ac35f13",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=26.9124&longitude=75.7873&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&timezone=Asia%2FKolkata",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -192,
+        -48
+      ],
+      "id": "7635ba8b-ab73-44a5-9334-37a70c654dd2",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1ca2ce93-8f4d-4e9b-883a-1c484ab8e2c9",
+              "name": "city",
+              "value": "jaipur",
+              "type": "string"
+            },
+            {
+              "id": "dbb913a9-8244-4e19-b503-6aa3b5962411",
+              "name": "temperature",
+              "value": "={{ $json.current.temperature_2m }}",
+              "type": "string"
+            },
+            {
+              "id": "089c2523-79ac-414a-a0bc-4c5c373eae74",
+              "name": "humidity",
+              "value": "={{ $json.current.relative_humidity_2m }}",
+              "type": "string"
+            },
+            {
+              "id": "5660d2d8-0583-4967-959b-47dcd89c38f8",
+              "name": "feels_like",
+              "value": "={{ $json.current.apparent_temperature }}",
+              "type": "string"
+            },
+            {
+              "id": "b6bbc071-aab6-4830-8f0c-499f04a5bd01",
+              "name": "wind_speed",
+              "value": "={{ $json.current.wind_speed_10m }}",
+              "type": "string"
+            },
+            {
+              "id": "18f5e428-92a2-4614-b2f8-f34c949c8472",
+              "name": "recorded_at",
+              "value": "={{ $json.current.time }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        32,
+        -48
+      ],
+      "id": "aad2115e-225d-47fb-b4d4-77f0209f79ca",
+      "name": "Edit Fields",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "YOUR_DATATABLE_ID",
+          "mode": "list",
+          "cachedResultName": "Select your own Data Table"
+    
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "city": "={{ $json.city }}",
+            "temperature": "={{ Number($json.temperature) }}",
+            "humidity": "={{ Number($json.humidity) }}",
+            "feels_like": "={{ Number($json.feels_like) }}",
+            "wind_speed": "={{ Number($json.wind_speed) }}",
+            "recorded_at": "={{ $json.recorded_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "temperature",
+              "displayName": "temperature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "humidity",
+              "displayName": "humidity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "feels_like",
+              "displayName": "feels_like",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "wind_speed",
+              "displayName": "wind_speed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recorded_at",
+              "displayName": "recorded_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        256,
+        -48
+      ],
+      "id": "46de105a-969e-419b-bb39-9d0cdf7dce8a",
+      "name": "Insert row"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+    "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
