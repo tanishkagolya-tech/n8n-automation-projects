@@ -1,0 +1,154 @@
+{
+  "name": "01 - AI Daily News Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [-288, -16]
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=artificial+intelligence+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+        "options": {}
+      },
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [-64, -16]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "name": "XML",
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [160, -16]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst channel = data.rss?.channel ?? data.channel ?? data;\nconst rawItems = channel.item ?? [];\nconst items = Array.isArray(rawItems) ? rawItems : [rawItems];\n\nconst articles = items.slice(0, 10).map((article, index) => ({\n  number: index + 1,\n  title: article.title ?? \"No title\",\n  link: article.link ?? \"\",\n  published: article.pubDate ?? article.published ?? \"Unknown\",\n  description: article.description ?? \"No description available\"\n}));\n\nreturn [{\n  json: {\n    total_articles: articles.length,\n    articles,\n    news_for_ai: articles.map(a =>\n      `${a.number}. ${a.title}\\nPublished: ${a.published}\\nDescription: ${a.description}\\nLink: ${a.link}`\n    ).join(\"\\n\\n\")\n  }\n}];"
+      },
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [384, -16]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Create a daily AI news digest using only the supplied RSS items.\n\nSelect up to 10 distinct, recent AI-related stories.\nInclude a story only if it has a headline and a link in the supplied data.\n\nFor each story, include:\nNumber:\nHeadline:\nSource:\nSummary: 1–2 sentences based only on the supplied description.\nLink: Copy the exact URL from the supplied item.\n\nDo not invent stories, sources, dates, links or details.\nIf a description is missing, say \"Headline only.\"\nIf fewer than 10 stories qualify, return fewer than 10.\nUse plain text. Do not use Markdown or backslashes.\nLeave a blank line between stories.\n\nRSS data:\n{{ JSON.stringify($json) }}",
+        "batching": {}
+      },
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [608, -16]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5.1",
+          "mode": "list",
+          "cachedResultName": "gpt-5.1"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [608, 144]
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "Daily Top 10 AI News",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {}
+      },
+      "name": "Send a message",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [960, -16]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [[
+        {
+          "node": "HTTP Request",
+          "type": "main",
+          "index": 0
+        }
+      ]]
+    },
+    "HTTP Request": {
+      "main": [[
+        {
+          "node": "XML",
+          "type": "main",
+          "index": 0
+        }
+      ]]
+    },
+    "XML": {
+      "main": [[
+        {
+          "node": "Code in JavaScript",
+          "type": "main",
+          "index": 0
+        }
+      ]]
+    },
+    "Code in JavaScript": {
+      "main": [[
+        {
+          "node": "Basic LLM Chain",
+          "type": "main",
+          "index": 0
+        }
+      ]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[
+        {
+          "node": "Basic LLM Chain",
+          "type": "ai_languageModel",
+          "index": 0
+        }
+      ]]
+    },
+    "Basic LLM Chain": {
+      "main": [[
+        {
+          "node": "Send a message",
+          "type": "main",
+          "index": 0
+        }
+      ]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "tags": []
+}
